@@ -1,0 +1,22 @@
+name: 기능 요청
+description: 새 규칙이나 기능 제안
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 막고 싶은 문제
+      description: 에이전트가 반복한 실수나 사용자 지시를 적는다. 사례가 있으면 함께 적는다.
+    validations:
+      required: true
+  - type: textarea
+    id: rule
+    attributes:
+      label: 제안하는 규칙
+      description: 무엇을 금지하고, 대신 무엇을 쓰게 할지 적는다.
+    validations:
+      required: true
+  - type: input
+    id: wiki
+    attributes:
+      label: 근거 위키 표준 (있으면)

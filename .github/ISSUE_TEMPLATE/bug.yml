@@ -1,0 +1,22 @@
+name: 버그 보고
+description: 규칙이 잘못 걸리거나 걸려야 할 것을 놓친 경우
+labels: [bug]
+body:
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 증상
+      description: 어떤 규칙이 어떤 코드에서 어떻게 동작했는지 적는다. 실패 메시지는 원문 그대로 붙인다.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 동작
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: 버전
+      description: 라이브러리, ArchUnit, Java, Spring Boot 버전
