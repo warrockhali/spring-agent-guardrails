@@ -49,7 +49,8 @@ Method <com.example.member.MemberController.get(long)> calls method <com.example
 
 ## 설치
 
-[JitPack](https://jitpack.io/#warrockhali/spring-agent-guardrails)으로 배포한다. `<버전>`에는 태그(예: `v0.1.0`)를 쓴다.
+[JitPack](https://jitpack.io/#warrockhali/spring-agent-guardrails)으로 배포한다. `<버전>`에는 태그(예: `v0.2.0`)를 쓴다.
+쓰는 쪽은 Java 21 이상이어야 한다. `v0.1.x`는 Java 17 이상에서 쓸 수 있다.
 테스트에서 `@ArchTest`를 쓰려면 같은 버전의 `archunit-junit5`도 넣는다.
 
 Gradle (Kotlin DSL)
@@ -226,5 +227,5 @@ Maven 프로젝트는 `./gradlew publishToMavenLocal -Pversion=<버전>`으로 `
 
 - PR과 `main` push마다 CI(`Build`)가 `./gradlew build`를 실행한다. `main`은 Ruleset으로 보호해 `Build`를 통과한 PR의 squash merge로만 바뀐다.
 - 규칙을 추가하거나 고칠 때의 기준은 [AGENTS.md](AGENTS.md)를 따른다.
-- Java 21로 빌드하고 Java 17 바이트코드로 컴파일한다(Boot 3.1 이상 지원).
+- [위키 프로젝트 기본 설정](https://github.com/warrockhali/llm-wiki/blob/main/wiki/standards/project-setup.md)대로 Gradle toolchain으로 Java 21에 고정한다.
 - 규칙마다 `src/test/java/.../fixtures/grN/`에 위반·정상 픽스처를 두고 테스트한다.
