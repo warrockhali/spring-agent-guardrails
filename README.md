@@ -8,17 +8,33 @@ AI 에이전트가 코드를 짤 때 반복하는 실수를 ArchUnit 테스트�
 - 기존 위반은 동결하고 새 위반만 실패시킬 수 있다.
 - 작업 규칙: [AGENTS.md](AGENTS.md) · 표준과 결정 기록: [llm-wiki](https://github.com/warrockhali/llm-wiki)
 
+## 왜 필요한가
+
+에이전트는 같은 구조 실수를 반복한다. Controller에서 Repository를 바로 부르고, `System.out`으로 로그를 찍고, 필드에 `@Autowired`를 붙인다.
+AGENTS.md나 위키에 금지 규칙을 적어도 에이전트가 읽지 않거나 읽고도 놓치면 막지 못한다.
+
+그래서 규칙을 테스트로 만든다.
+
+- 어기면 `./gradlew check`(또는 `test`)가 실패한다. 문서를 읽었는지와 관계없이 막는다.
+- 실패 메시지가 곧 문서다. 위반 위치와 함께 "왜·대신"을 보여 줘서 에이전트가 다른 문서를 열지 않고 고친다.
+- 한 번 만들어 여러 프로젝트가 의존성으로 가져다 쓴다. 규칙을 고치면 버전만 올리면 된다.
+
+| 저장소 | 맡는 일 |
+|---|---|
+| [llm-wiki](https://github.com/warrockhali/llm-wiki) | 무엇을 골랐고 왜 골랐는지 기록한다. 읽혀야 효과가 있다 |
+| 이 저장소 | 어기면 빌드를 실패시킨다. 읽지 않아도 막는다 |
+
 ## 규칙
 
-| ID | 규칙 | 근거 |
-|---|---|---|
-| GR-1 | Controller는 Repository를 직접 사용하지 않는다 | - |
-| GR-2 | 필드 주입(`@Autowired` 필드)을 쓰지 않는다 | - |
-| GR-3 | `System.out`·`System.err`·`printStackTrace()`를 쓰지 않는다 | - |
-| GR-4 | `javax.persistence` 대신 `jakarta.persistence`를 쓴다 | [위키: 프로젝트 기본 설정](https://github.com/warrockhali/llm-wiki/blob/main/wiki/standards/project-setup.md) |
-| GR-5 | 제품 코드에서 `Thread.sleep()`을 쓰지 않는다 | - |
-| GR-6 | `*Request`·`*Response` DTO는 record로 만든다 | [위키: DTO](https://github.com/warrockhali/llm-wiki/blob/main/wiki/standards/dto.md) |
-| GR-7 | domain은 service·controller에 의존하지 않는다 | - |
+| ID | 규칙 | 막는 이유 | 근거 |
+|---|---|---|---|
+| GR-1 | Controller는 Repository를 직접 사용하지 않는다 | 트랜잭션 경계와 비즈니스 규칙이 Controller로 흩어지고 복사된다 | - |
+| GR-2 | 필드 주입(`@Autowired` 필드)을 쓰지 않는다 | 의존성이 숨고, 테스트에서 직접 만들 수 없고, `final`로 둘 수 없다 | - |
+| GR-3 | `System.out`·`System.err`·`printStackTrace()`를 쓰지 않는다 | 로그 레벨·형식·수집을 따르지 않아 운영 로그에서 빠진다 | - |
+| GR-4 | `javax.persistence` 대신 `jakarta.persistence`를 쓴다 | Boot 3에서 매핑이 무시되거나 실행 중 오류가 난다 | [위키: 프로젝트 기본 설정](https://github.com/warrockhali/llm-wiki/blob/main/wiki/standards/project-setup.md) |
+| GR-5 | 제품 코드에서 `Thread.sleep()`을 쓰지 않는다 | 타이밍 문제를 덮고 스레드를 묶어 간헐 오류가 된다 | - |
+| GR-6 | `*Request`·`*Response` DTO는 record로 만든다 | 처리 중 값이 바뀔 수 있고 보일러플레이트가 늘어난다 | [위키: DTO](https://github.com/warrockhali/llm-wiki/blob/main/wiki/standards/dto.md) |
+| GR-7 | domain은 service·controller에 의존하지 않는다 | 계층 사이에 순환이 생기고 도메인을 단독으로 테스트할 수 없다 | - |
 
 실패하면 위반 목록 뒤에 "왜·대신"이 붙는다.
 
@@ -176,6 +192,12 @@ freeze.refreeze=false
 
 Maven 프로젝트는 `./gradlew publishToMavenLocal -Pversion=<버전>`으로 `~/.m2`에 설치한 뒤 같은 버전을 쓴다.
 
+## 한계
+
+- 코드 구조만 검사한다. 누가 누구를 호출하는지, 어떤 타입인지처럼 컴파일된 클래스로 판단할 수 있는 것만 잡는다. 로직이 맞는지는 각 프로젝트의 테스트가 맡는다.
+- `ImportOption.DoNotIncludeTests`를 쓰면 테스트 코드는 검사하지 않는다.
+- 쓰는 쪽 빌드가 JitPack에 의존한다. JitPack이 멈췄는데 Gradle 캐시도 없으면 쓰는 쪽 CI가 실패한다. 라이브러리는 테스트 의존성이라 운영 jar와 실행에는 영향이 없다.
+
 ## 버전 규칙
 
 [SemVer](https://semver.org/lang/ko/)를 따른다. 태그는 `main`에 병합된 커밋에만 `v<주>.<부>.<수>`로 붙인다.
@@ -188,11 +210,21 @@ Maven 프로젝트는 `./gradlew publishToMavenLocal -Pversion=<버전>`으로 `
 
 `1.0.0` 전에는 부 버전에서도 API가 바뀔 수 있다.
 
+### 릴리스
+
+1. 변경 PR을 `main`에 squash merge 한다.
+2. GitHub **Releases → Draft a new release**에서 **Create new tag**로 `v<주>.<부>.<수>`를 만들고, Target은 `main`, 제목은 태그와 같게 해서 발행한다.
+3. [JitPack](https://jitpack.io/#warrockhali/spring-agent-guardrails)에서 새 태그의 **Get it**을 눌러 빌드를 시작하고, 로그가 초록색(`ok`)이 될 때까지 기다린다.
+   JitPack은 그 버전을 처음 요청받을 때 빌드한다. 확인 없이 쓰는 쪽 버전부터 올리면 빌드가 끝나기 전 CI가 `Could not find`로 실패할 수 있다.
+4. 쓰는 쪽 프로젝트에서 버전을 올린다. 새 규칙이면 테스트에 `@ArchTest` 한 줄도 추가한다.
+
 ## 개발
 
 ```bash
 ./gradlew build
 ```
 
+- PR과 `main` push마다 CI(`Build`)가 `./gradlew build`를 실행한다. `main`은 Ruleset으로 보호해 `Build`를 통과한 PR의 squash merge로만 바뀐다.
+- 규칙을 추가하거나 고칠 때의 기준은 [AGENTS.md](AGENTS.md)를 따른다.
 - Java 21로 빌드하고 Java 17 바이트코드로 컴파일한다(Boot 3.1 이상 지원).
 - 규칙마다 `src/test/java/.../fixtures/grN/`에 위반·정상 픽스처를 두고 테스트한다.
