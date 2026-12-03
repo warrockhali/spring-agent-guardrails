@@ -226,5 +226,5 @@ Maven 프로젝트는 `./gradlew publishToMavenLocal -Pversion=<버전>`으로 `
 
 - PR과 `main` push마다 CI(`Build`)가 `./gradlew build`를 실행한다. `main`은 Ruleset으로 보호해 `Build`를 통과한 PR의 squash merge로만 바뀐다.
 - 규칙을 추가하거나 고칠 때의 기준은 [AGENTS.md](AGENTS.md)를 따른다.
-- Java 21로 빌드하고 Java 17 바이트코드로 컴파일한다(Boot 3.1 이상 지원).
+- Java 21로 빌드하고 Java 17 바이트코드로 컴파일한다(`options.release = 17`). 쓰는 쪽은 Java 17 이상이면 된다. Java 18 이후 API를 쓰면 컴파일이 실패한다.
 - 규칙마다 `src/test/java/.../fixtures/grN/`에 위반·정상 픽스처를 두고 테스트한다.
