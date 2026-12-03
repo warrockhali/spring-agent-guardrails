@@ -10,14 +10,16 @@ repositories {
     mavenCentral()
 }
 
+// 위키 프로젝트 기본 설정대로 Java 21로 고정한다. 쓰는 쪽도 Java 21 이상이어야 한다.
 java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
     withSourcesJar()
     withJavadocJar()
 }
 
-// Boot 3.1(Java 17) 프로젝트에서도 쓸 수 있도록 Java 17 바이트코드로 만든다.
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 17
     options.encoding = "UTF-8"
 }
 
