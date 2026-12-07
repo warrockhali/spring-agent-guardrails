@@ -35,6 +35,7 @@ AGENTS.md나 위키에 금지 규칙을 적어도 에이전트가 읽지 않거�
 | GR-5 | 제품 코드에서 `Thread.sleep()`을 쓰지 않는다 | 타이밍 문제를 덮고 스레드를 묶어 간헐 오류가 된다 | - |
 | GR-6 | `*Request`·`*Response` DTO는 record로 만든다 | 처리 중 값이 바뀔 수 있고 보일러플레이트가 늘어난다 | [위키: DTO](https://github.com/warrockhali/llm-wiki/blob/main/wiki/standards/dto.md) |
 | GR-7 | domain은 service·controller에 의존하지 않는다 | 계층 사이에 순환이 생기고 도메인을 단독으로 테스트할 수 없다 | - |
+| GR-8 | JPA 엔티티(`@Entity`·`@MappedSuperclass`)에 public setter를 두지 않는다. Lombok `@Setter`·`@Data`도 잡힌다 | 어디서든 상태를 바꿀 수 있어 변경 지점을 추적할 수 없고, 엔티티가 불변식을 지킬 수 없다 | [위키: JPA 엔티티](https://github.com/warrockhali/llm-wiki/blob/main/wiki/standards/jpa-entity.md) |
 
 실패하면 위반 목록 뒤에 "왜·대신"이 붙는다.
 
@@ -125,6 +126,7 @@ class ArchitectureGuardrailsTest {
     @ArchTest static final ArchRule gr5 = GuardrailRules.noThreadSleep();
     @ArchTest static final ArchRule gr6 = GuardrailRules.dtosShouldBeRecords(CONFIG);
     @ArchTest static final ArchRule gr7 = GuardrailRules.domainShouldNotDependOnServicesOrControllers(CONFIG);
+    @ArchTest static final ArchRule gr8 = GuardrailRules.entitiesShouldNotHaveSetters();
 }
 ```
 
@@ -197,6 +199,7 @@ Maven 프로젝트는 `./gradlew publishToMavenLocal -Pversion=<버전>`으로 `
 
 - 코드 구조만 검사한다. 누가 누구를 호출하는지, 어떤 타입인지처럼 컴파일된 클래스로 판단할 수 있는 것만 잡는다. 로직이 맞는지는 각 프로젝트의 테스트가 맡는다.
 - `ImportOption.DoNotIncludeTests`를 쓰면 테스트 코드는 검사하지 않는다.
+- GR-8은 이름(`set` 다음 대문자)으로 setter를 판단한다. 이름이 다른 public 변경 메서드는 잡지 않으며, 그런 메서드가 의도를 드러내는지는 리뷰가 맡는다.
 - 쓰는 쪽 빌드가 JitPack에 의존한다. JitPack이 멈췄는데 Gradle 캐시도 없으면 쓰는 쪽 CI가 실패한다. 라이브러리는 테스트 의존성이라 운영 jar와 실행에는 영향이 없다.
 
 ## 버전 규칙

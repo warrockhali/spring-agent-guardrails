@@ -26,6 +26,10 @@ import com.github.warrockhali.guardrails.fixtures.gr7.domain.BadOrder;
 import com.github.warrockhali.guardrails.fixtures.gr7.domain.GoodOrder;
 import com.github.warrockhali.guardrails.fixtures.gr7.service.OrderService;
 import com.github.warrockhali.guardrails.fixtures.gr7.web.OrderController;
+import com.github.warrockhali.guardrails.fixtures.gr8.IntentEntity;
+import com.github.warrockhali.guardrails.fixtures.gr8.SetterBaseEntity;
+import com.github.warrockhali.guardrails.fixtures.gr8.SetterEntity;
+import com.github.warrockhali.guardrails.fixtures.gr8.SettingsForm;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.util.List;
@@ -45,10 +49,10 @@ class GuardrailRulesTest {
   }
 
   @Test
-  void all_returns_the_seven_rules_in_order() {
+  void all_returns_every_rule_in_order() {
     assertThat(GuardrailRules.all(CONFIG))
         .extracting(GuardrailRule::id)
-        .containsExactly("GR-1", "GR-2", "GR-3", "GR-4", "GR-5", "GR-6", "GR-7");
+        .containsExactly("GR-1", "GR-2", "GR-3", "GR-4", "GR-5", "GR-6", "GR-7", "GR-8");
   }
 
   @Test
@@ -226,6 +230,38 @@ class GuardrailRulesTest {
     void allows_domain_without_outer_layer_dependencies() {
       assertThat(violations(rule, GoodOrder.class, OrderService.class, OrderController.class))
           .isEmpty();
+    }
+  }
+
+  @Nested
+  class Gr8EntitiesShouldNotHaveSetters {
+
+    private final GuardrailRule rule = GuardrailRules.entitiesShouldNotHaveSetters();
+
+    @Test
+    void flags_public_setters_on_entities_and_mapped_superclasses() {
+      assertThat(violations(rule, SetterEntity.class, SetterBaseEntity.class))
+          .hasSize(3)
+          .anyMatch(line -> line.contains("SetterEntity.setName"))
+          .anyMatch(line -> line.contains("SetterEntity.setAge"))
+          .anyMatch(line -> line.contains("SetterBaseEntity.setCreatedAt"));
+    }
+
+    @Test
+    void allows_intent_methods_non_public_setters_and_static_factories() {
+      assertThat(violations(rule, IntentEntity.class)).isEmpty();
+    }
+
+    @Test
+    void ignores_setters_outside_entities() {
+      assertThat(violations(rule, SettingsForm.class)).isEmpty();
+    }
+
+    @Test
+    void failure_message_links_the_wiki_jpa_entity_standard() {
+      assertThatThrownBy(() -> rule.check(importClasses(SetterEntity.class)))
+          .hasMessageContaining("[GR-8] JPA 엔티티에 public setter를 두지 않는다")
+          .hasMessageContaining("근거: https://github.com/warrockhali/llm-wiki/blob/main/wiki/standards/jpa-entity.md");
     }
   }
 }
