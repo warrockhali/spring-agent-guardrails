@@ -1,6 +1,8 @@
 package com.github.warrockhali.guardrails;
 
+import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 
@@ -8,6 +10,7 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
+import com.tngtech.archunit.core.domain.properties.CanBeAnnotated;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.library.GeneralCodingRules;
 import java.util.List;
@@ -23,9 +26,12 @@ public final class GuardrailRules {
   private static final String WIKI_STANDARDS =
       "https://github.com/warrockhali/llm-wiki/blob/main/wiki/standards/";
 
+  static final String JPA_ENTITY = "jakarta.persistence.Entity";
+  static final String JPA_MAPPED_SUPERCLASS = "jakarta.persistence.MappedSuperclass";
+
   private GuardrailRules() {}
 
-  /** 1단계 규칙 7개를 GR 번호 순서로 돌려준다. */
+  /** 규칙 전체를 GR 번호 순서로 돌려준다. */
   public static List<GuardrailRule> all(GuardrailsConfig config) {
     return List.of(
         controllersShouldNotUseRepositories(config),
@@ -34,7 +40,8 @@ public final class GuardrailRules {
         noJavaxPersistence(),
         noThreadSleep(),
         dtosShouldBeRecords(config),
-        domainShouldNotDependOnServicesOrControllers(config));
+        domainShouldNotDependOnServicesOrControllers(config),
+        entitiesShouldNotHaveSetters());
   }
 
   /** GR-1. Controller에서 Repository를 직접 사용하지 않는다. */
@@ -181,5 +188,37 @@ public final class GuardrailRules {
         "도메인에 필요한 값은 메서드 인자로 받는다. 도메인이 바깥에 알려야 하는 일은 도메인 이벤트나 domain 패키지 안의"
             + " 인터페이스로 표현하고, 구현은 service 쪽에 둔다.",
         null);
+  }
+
+  /**
+   * GR-8. JPA 엔티티({@code @Entity}·{@code @MappedSuperclass})에 public setter를 두지 않는다.
+   *
+   * <p>이름이 {@code set} 다음 대문자로 시작하는 인스턴스 메서드를 setter로 본다. Lombok {@code @Setter}·{@code @Data}가 만든
+   * 메서드도 바이트코드에 있으므로 잡힌다. 반환형은 보지 않는다.
+   */
+  public static GuardrailRule entitiesShouldNotHaveSetters() {
+    DescribedPredicate<CanBeAnnotated> entities =
+        annotatedWith(JPA_ENTITY).or(annotatedWith(JPA_MAPPED_SUPERCLASS)).as("JPA entities");
+    ArchRule rule =
+        methods()
+            .that()
+            .areDeclaredInClassesThat(entities)
+            .and()
+            .areNotStatic()
+            .and()
+            .haveNameMatching("set[A-Z].*")
+            .should()
+            .notBePublic()
+            .as("[GR-8] JPA 엔티티에 public setter를 두지 않는다")
+            .allowEmptyShould(true);
+    return new GuardrailRule(
+        rule,
+        "GR-8",
+        "public setter가 있으면 어느 계층에서든 엔티티 상태를 바꿀 수 있어 변경 지점을 추적할 수 없고, 엔티티가 자기 불변식을"
+            + " 지킬 수 없다. 변경 감지(dirty checking)로 그대로 DB에 반영되므로 의도하지 않은 UPDATE가 나간다.",
+        "@Setter·@Data를 지우고 @Getter만 둔다. 값 변경은 changeEmail(...)·cancel()처럼 의도가 드러나는 메서드로 만들고 그 안에서"
+            + " 검증한다. 생성은 생성자나 정적 팩토리로 하고, JPA용 기본 생성자는 protected로 둔다. Hibernate는 필드 접근(@Id를"
+            + " 필드에 붙임)이면 setter가 필요 없다.",
+        WIKI_STANDARDS + "jpa-entity.md");
   }
 }
